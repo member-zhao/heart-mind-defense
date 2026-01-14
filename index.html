@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心郁防线 - 乡村慢病精准阻断平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #f0f2f5;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .glass-header {
+            background: linear-gradient(135deg, rgba(0, 82, 217, 0.95) 0%, rgba(230, 0, 18, 0.9) 100%);
+            backdrop-filter: blur(10px);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08);
+        }
+        .step-active {
+            border-bottom: 3px solid #0052D9;
+            color: #0052D9;
+            font-weight: 700;
+        }
+        .step-inactive {
+            border-bottom: 3px solid transparent;
+            color: #9CA3AF;
+        }
+        .option-btn.selected {
+            background-color: #0052D9;
+            color: white;
+            border-color: #0052D9;
+        }
+        /* 进度条动画 */
+        .progress-bar-fill {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-700">
+
+    <!-- 顶部导航 -->
+    <header class="glass-header text-white sticky top-0 z-50 shadow-xl">
+        <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                    <i class="fas fa-shield-heart text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider">心郁防线</h1>
+                    <p class="text-[10px] opacity-80 uppercase tracking-widest">Heart-Depression Defense</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="hidden md:flex items-center text-xs bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
+                    <i class="fas fa-wifi text-green-300 mr-2"></i> 实时联网
+                </span>
+                <span class="bg-white text-blue-800 px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                    村医端 V2.0
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8 max-w-5xl">
+
+        <!-- 头部 Dashboard 概览 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in">
+            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-gray-400 font-medium">今日已筛查</p>
+                    <p class="text-3xl font-bold text-gray-800 mt-1">12 <span class="text-xs font-normal text-gray-400">人</span></p>
+                </div>
+                <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-500">
+                    <i class="fas fa-users text-xl"></i>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-gray-400 font-medium">拦截高危风险</p>
+                    <p class="text-3xl font-bold text-red-500 mt-1" id="macroHighRisk">3 <span class="text-xs font-normal text-gray-400">例</span></p>
+                </div>
+                <div class="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center text-red-500">
+                    <i class="fas fa-bell text-xl"></i>
+                </div>
+            </div>
+            <div class="glass-card rounded-2xl p-5 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-gray-400 font-medium">累计医保减损</p>
+                    <p class="text-3xl font-bold text-green-600 mt-1">49.3 <span class="text-xs font-normal text-gray-400">万</span></p>
+                </div>
+                <div class="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center text-green-500">
+                    <i class="fas fa-hand-holding-medical text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主操作区：分步引导 -->
+        <div class="glass-card rounded-3xl overflow-hidden shadow-2xl mb-8 fade-in" style="animation-delay: 0.1s;">
+            
+            <!-- 步骤条 -->
+            <div class="flex border-b border-gray-100 bg-gray-50/50">
+                <button onclick="switchStep(1)" id="tab-step1" class="flex-1 py-4 text-center step-active transition-all duration-300">
+                    <span class="text-sm uppercase tracking-wider block mb-1">Step 01</span>
+                    <span class="text-lg"><i class="fas fa-flask mr-2"></i>代谢指标录入</span>
+                </button>
+                <button onclick="switchStep(2)" id="tab-step2" class="flex-1 py-4 text-center step-inactive transition-all duration-300">
+                    <span class="text-sm uppercase tracking-wider block mb-1">Step 02</span>
+                    <span class="text-lg"><i class="fas fa-brain mr-2"></i>PHQ-9 心理测评</span>
+                </button>
+            </div>
+
+            <!-- 内容区 -->
+            <div class="p-6 md:p-10 min-h-[400px]">
+                
+                <!-- STEP 1: 代谢指标 -->
+                <div id="step1-content" class="block animate-fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold text-gray-800">请输入血脂/血糖化验单数据</h2>
+                        <button onclick="fillDemoData()" class="text-blue-600 text-sm hover:bg-blue-50 px-3 py-1 rounded-lg transition">
+                            <i class="fas fa-magic mr-1"></i> 演示数据
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- TG -->
+                        <div class="group">
+                            <label class="block text-sm font-medium text-gray-500 mb-2">甘油三酯 (TG)</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="tg" step="0.01" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-4 text-2xl font-bold text-gray-800 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all placeholder-gray-300" placeholder="0.00">
+                                <span class="absolute right-4 text-xs font-bold text-gray-400 bg-gray-200 px-2 py-1 rounded">mmol/L</span>
+                            </div>
+                        </div>
+                        <!-- FBG -->
+                        <div class="group">
+                            <label class="block text-sm font-medium text-gray-500 mb-2">空腹血糖 (FBG)</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="fbg" step="0.01" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-4 text-2xl font-bold text-gray-800 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all placeholder-gray-300" placeholder="0.00">
+                                <span class="absolute right-4 text-xs font-bold text-gray-400 bg-gray-200 px-2 py-1 rounded">mmol/L</span>
+                            </div>
+                        </div>
+                        <!-- HDL -->
+                        <div class="group">
+                            <label class="block text-sm font-medium text-gray-500 mb-2">高密度脂蛋白 (HDL-C)</label>
+                            <div class="relative flex items-center">
+                                <input type="number" id="hdl" step="0.01" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-4 text-2xl font-bold text-gray-800 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all placeholder-gray-300" placeholder="0.00">
+                                <span class="absolute right-4 text-xs font-bold text-gray-400 bg-gray-200 px-2 py-1 rounded">mmol/L</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex justify-end">
+                        <button onclick="switchStep(2)" class="bg-gray-800 hover:bg-black text-white px-8 py-3 rounded-xl font-medium shadow-lg hover:shadow-xl transition-all flex items-center">
+                            下一步：心理测评 <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STEP 2: 心理测评 (PHQ-9 Integrated) -->
+                <div id="step2-content" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-gray-800">PHQ-9 抑郁症筛查量表</h2>
+                        <div class="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg font-bold text-sm">
+                            当前得分: <span id="current-score" class="text-xl ml-1">0</span> 分
+                        </div>
+                    </div>
+                    
+                    <p class="text-gray-500 text-sm mb-6 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                        <i class="fas fa-info-circle mr-1"></i> 询问患者：在过去的两周里，您生活中是否有以下症状？
+                    </p>
+
+                    <!-- 问卷容器 -->
+                    <div class="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar" id="questionnaire-container">
+                        <!-- 问题将通过 JS 动态生成 -->
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center">
+                         <button onclick="switchStep(1)" class="text-gray-500 hover:text-gray-800 font-medium px-4 py-2 rounded-lg transition">
+                            <i class="fas fa-arrow-left mr-2"></i> 返回上一步
+                        </button>
+                        <button onclick="calculateRisk()" class="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-10 py-4 rounded-xl font-bold shadow-blue-500/30 shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 flex items-center text-lg">
+                            <i class="fas fa-clipboard-check mr-2"></i> 生成诊断报告
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 3. 诊断报告 (默认隐藏) -->
+        <section id="resultSection" class="hidden transition-all duration-700 ease-in-out">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- 左侧：风险仪表盘 -->
+                <div class="lg:col-span-2 glass-card rounded-3xl p-0 overflow-hidden shadow-2xl border-0">
+                    <div id="riskHeader" class="p-8 text-white bg-gray-800 transition-colors duration-500 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 opacity-10 transform translate-x-10 -translate-y-10">
+                            <i class="fas fa-fingerprint text-9xl"></i>
+                        </div>
+                        <div class="relative z-10">
+                            <div class="inline-block px-3 py-1 bg-white/20 rounded text-xs font-bold mb-2 backdrop-blur-md">AI 辅助诊断完成</div>
+                            <h2 class="text-3xl font-bold mb-1" id="riskTitle">分析中...</h2>
+                            <p class="opacity-80 text-sm" id="riskSubtitle">TyG-AIP-PHQ9 多模态融合模型</p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-8">
+                        <!-- 核心指标可视化 -->
+                        <div class="space-y-6 mb-8">
+                            <!-- TyG -->
+                            <div>
+                                <div class="flex justify-between mb-2 text-sm font-medium">
+                                    <span class="text-gray-600">TyG 指数 (胰岛素抵抗)</span>
+                                    <span class="text-gray-900 font-bold" id="tygValue">--</span>
+                                </div>
+                                <div class="h-3 bg-gray-100 rounded-full overflow-hidden relative">
+                                    <div id="tygBar" class="h-full bg-blue-500 rounded-full progress-bar-fill w-0"></div>
+                                    <!-- 阈值线 -->
+                                    <div class="absolute top-0 bottom-0 w-0.5 bg-gray-400 z-10" style="left: 60%" title="高危阈值 9.0"></div>
+                                </div>
+                                <div class="flex justify-between text-[10px] text-gray-400 mt-1">
+                                    <span>正常</span>
+                                    <span>高危阈值 9.0</span>
+                                </div>
+                            </div>
+
+                            <!-- AIP -->
+                            <div>
+                                <div class="flex justify-between mb-2 text-sm font-medium">
+                                    <span class="text-gray-600">AIP 指数 (动脉硬化)</span>
+                                    <span class="text-gray-900 font-bold" id="aipValue">--</span>
+                                </div>
+                                <div class="h-3 bg-gray-100 rounded-full overflow-hidden relative">
+                                    <div id="aipBar" class="h-full bg-purple-500 rounded-full progress-bar-fill w-0"></div>
+                                    <div class="absolute top-0 bottom-0 w-0.5 bg-gray-400 z-10" style="left: 40%" title="高危阈值 0.24"></div>
+                                </div>
+                            </div>
+
+                            <!-- PHQ-9 -->
+                            <div>
+                                <div class="flex justify-between mb-2 text-sm font-medium">
+                                    <span class="text-gray-600">PHQ-9 心理评分</span>
+                                    <span class="text-gray-900 font-bold" id="phqValue">--</span>
+                                </div>
+                                <div class="h-3 bg-gray-100 rounded-full overflow-hidden relative">
+                                    <div id="phqBar" class="h-full bg-orange-500 rounded-full progress-bar-fill w-0"></div>
+                                    <div class="absolute top-0 bottom-0 w-0.5 bg-gray-400 z-10" style="left: 55%" title="中度阈值 10"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-5 border border-gray-100">
+                            <h3 class="font-bold text-gray-800 mb-3 flex items-center">
+                                <i class="fas fa-stethoscope text-blue-600 mr-2"></i> 综合干预建议
+                            </h3>
+                            <p id="adviceText" class="text-gray-600 text-sm leading-relaxed whitespace-pre-line">
+                                正在生成建议...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：经济账本 -->
+                <div class="glass-card rounded-3xl p-8 shadow-xl flex flex-col justify-center relative overflow-hidden bg-gradient-to-br from-yellow-50 to-white border-yellow-100">
+                    <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-yellow-100 rounded-full opacity-50 blur-xl"></div>
+                    
+                    <div class="text-center mb-6">
+                        <div class="inline-flex items-center justify-center w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full mb-4 shadow-inner">
+                            <i class="fas fa-piggy-bank text-3xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">防贫阻断价值</h3>
+                        <p class="text-xs text-gray-500 mt-1">基于卫生经济学模型测算</p>
+                    </div>
+
+                    <div class="text-center">
+                        <p class="text-gray-500 text-sm mb-2">早期干预预计节省</p>
+                        <p class="text-4xl font-extrabold text-red-600 tracking-tight mb-2" id="moneySaved">¥ 0.00</p>
+                        <div class="text-[10px] text-gray-400 bg-white/50 inline-block px-2 py-1 rounded">
+                            含未来5年心血管急症治疗及护理费
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-dashed border-gray-200">
+                        <button class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 rounded-xl shadow-lg shadow-yellow-200 transition-all text-sm flex items-center justify-center">
+                            <i class="fas fa-print mr-2"></i> 打印健康报告
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- PHQ-9 问卷数据 ---
+        const phq9Questions = [
+            "1. 做事时提不起劲或没有兴趣",
+            "2. 感到心情低落、沮丧或绝望",
+            "3. 入睡困难、睡不着或睡眠过多",
+            "4. 感到疲倦或没有活力",
+            "5. 食欲不振或吃太多",
+            "6. 觉得自己很糟或觉得自己很失败，让自己或家人失望",
+            "7. 对事物专注有困难，例如阅读报纸或看电视时",
+            "8. 动作或说话速度缓慢到别人已经察觉？或正好相反——烦躁或坐立不安、动来动去",
+            "9. 有不如死掉或用某种方式伤害自己的念头"
+        ];
+        
+        let phq9Scores = new Array(9).fill(0); // 存储每题得分
+
+        // --- 初始化 ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuestionnaire();
+        });
+
+        // 渲染问卷
+        function renderQuestionnaire() {
+            const container = document.getElementById('questionnaire-container');
+            container.innerHTML = '';
+
+            phq9Questions.forEach((q, index) => {
+                const div = document.createElement('div');
+                div.className = "bg-white p-4 rounded-xl border border-gray-100 shadow-sm transition hover:shadow-md";
+                div.innerHTML = `
+                    <p class="text-gray-800 font-medium mb-3 text-sm">${q}</p>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="selectOption(${index}, 0, this)" class="option-btn bg-gray-50 border border-gray-200 text-gray-500 hover:bg-gray-100 py-2 rounded-lg text-xs transition">完全没有</button>
+                        <button type="button" onclick="selectOption(${index}, 1, this)" class="option-btn bg-gray-50 border border-gray-200 text-gray-500 hover:bg-gray-100 py-2 rounded-lg text-xs transition">有几天</button>
+                        <button type="button" onclick="selectOption(${index}, 2, this)" class="option-btn bg-gray-50 border border-gray-200 text-gray-500 hover:bg-gray-100 py-2 rounded-lg text-xs transition">一半以上</button>
+                        <button type="button" onclick="selectOption(${index}, 3, this)" class="option-btn bg-gray-50 border border-gray-200 text-gray-500 hover:bg-gray-100 py-2 rounded-lg text-xs transition">几乎每天</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // 选择选项逻辑
+        function selectOption(qIndex, score, btn) {
+            phq9Scores[qIndex] = score;
+            
+            // 样式更新
+            const parent = btn.parentElement;
+            const buttons = parent.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+
+            // 更新总分
+            updateTotalScore();
+        }
+
+        function updateTotalScore() {
+            const total = phq9Scores.reduce((a, b) => a + b, 0);
+            const scoreEl = document.getElementById('current-score');
+            
+            // 数字滚动动画
+            animateValue(scoreEl, parseInt(scoreEl.innerText), total, 500);
+        }
+
+        // 数字滚动动画工具
+        function animateValue(obj, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // 步骤切换
+        function switchStep(step) {
+            const step1Content = document.getElementById('step1-content');
+            const step2Content = document.getElementById('step2-content');
+            const tab1 = document.getElementById('tab-step1');
+            const tab2 = document.getElementById('tab-step2');
+
+            if (step === 1) {
+                step1Content.classList.remove('hidden');
+                step2Content.classList.add('hidden');
+                tab1.className = "flex-1 py-4 text-center step-active transition-all duration-300";
+                tab2.className = "flex-1 py-4 text-center step-inactive transition-all duration-300";
+            } else {
+                step1Content.classList.add('hidden');
+                step2Content.classList.remove('hidden');
+                step2Content.classList.add('fade-in'); // 添加淡入动画
+                tab1.className = "flex-1 py-4 text-center step-inactive transition-all duration-300";
+                tab2.className = "flex-1 py-4 text-center step-active transition-all duration-300";
+            }
+        }
+
+        // 演示数据填充
+        function fillDemoData() {
+            document.getElementById('tg').value = 2.8;
+            document.getElementById('fbg').value = 7.5;
+            document.getElementById('hdl').value = 0.9;
+            
+            // 自动模拟 PHQ-9 选择 (模拟总分16分：重度抑郁)
+            // 随机填充一些高分项
+            const demoScores = [2, 3, 1, 2, 1, 3, 0, 1, 3]; 
+            const containers = document.getElementById('questionnaire-container').children;
+            
+            demoScores.forEach((score, index) => {
+                const btns = containers[index].querySelectorAll('.option-btn');
+                selectOption(index, score, btns[score]);
+            });
+            
+            // 跳转到步骤2
+            setTimeout(() => switchStep(2), 600);
+        }
+
+        // --- 核心计算逻辑 ---
+        
+        function calculateRisk() {
+            // 1. 获取数据
+            const tg = parseFloat(document.getElementById('tg').value);
+            const fbg = parseFloat(document.getElementById('fbg').value);
+            const hdl = parseFloat(document.getElementById('hdl').value);
+            const phqScore = parseInt(document.getElementById('current-score').innerText);
+
+            if (isNaN(tg) || isNaN(fbg) || isNaN(hdl)) {
+                alert("请在步骤1中填写完整的化验单数据！");
+                switchStep(1);
+                return;
+            }
+
+            // 2. 算法计算
+            // TyG: Ln[TG(mg) * FBG(mg) / 2] -> TG*88.57, FBG*18
+            const tyg = Math.log((tg * 88.57 * fbg * 18.0) / 2).toFixed(2);
+            // AIP: Log10(TG/HDL)
+            const aip = Math.log10(tg / hdl).toFixed(2);
+
+            // 3. 风险逻辑
+            let riskLevel = 0; // 0-低, 1-中, 2-高
+            let advice = "";
+            let colorTheme = "";
+            let reasons = [];
+
+            // 阈值判断
+            if (tyg >= 9.0) { riskLevel += 2; reasons.push("TyG指数严重超标"); }
+            else if (tyg >= 8.5) { riskLevel += 1; reasons.push("TyG指数偏高"); }
+
+            if (aip >= 0.24) { riskLevel += 2; reasons.push("动脉硬化指数高危"); }
+            else if (aip >= 0.1) { riskLevel += 1; reasons.push("动脉硬化指数中危"); }
+
+            if (phqScore >= 15) { riskLevel += 2; reasons.push("重度抑郁倾向"); }
+            else if (phqScore >= 10) { riskLevel += 1; reasons.push("中度抑郁倾向"); }
+
+            // 最终定级
+            let finalRisk = "LOW";
+            if (riskLevel >= 4) finalRisk = "HIGH";
+            else if (riskLevel >= 2) finalRisk = "MEDIUM";
+
+            // 设定UI内容
+            if (finalRisk === "HIGH") {
+                colorTheme = "bg-red-600";
+                document.getElementById('riskTitle').innerText = "🔴 高危预警 (High Risk)";
+                document.getElementById('riskSubtitle').innerText = reasons.join(" | ");
+                advice = "【紧急干预】\n1. 建议立即转诊至县级医院心内科。\n2. 启动药物干预治疗（他汀类/抗抑郁药物）。\n3. 村医需建立红码档案，每周随访。";
+            } else if (finalRisk === "MEDIUM") {
+                colorTheme = "bg-yellow-500";
+                document.getElementById('riskTitle').innerText = "🟡 中危预警 (Warning)";
+                document.getElementById('riskSubtitle').innerText = reasons.join(" | ");
+                advice = "【生活干预】\n1. 饮食控制：增加粗粮摄入，减少油脂。\n2. 运动处方：建议每日有氧运动30分钟。\n3. 心理疏导：多参与集体活动，保持心情舒畅。";
+            } else {
+                colorTheme = "bg-green-500";
+                document.getElementById('riskTitle').innerText = "🟢 健康状态 (Healthy)";
+                document.getElementById('riskSubtitle').innerText = "各项指标正常";
+                advice = "建议保持当前良好的生活习惯，每半年进行一次常规复查。";
+            }
+
+            document.getElementById('riskHeader').className = `p-8 text-white flex justify-between items-center transition-colors duration-500 relative overflow-hidden ${colorTheme}`;
+            document.getElementById('adviceText').innerText = advice;
+
+            // 4. 更新数值显示与进度条
+            document.getElementById('tygValue').innerText = tyg;
+            document.getElementById('aipValue').innerText = aip;
+            document.getElementById('phqValue').innerText = phqScore + " 分";
+
+            // 进度条动画 (计算百分比，max设为合理上限)
+            // TyG 范围约 7-11. 9.0是红线.  (tyg - 7) / (11-7) * 100
+            let tygPct = Math.min(Math.max((tyg - 7) / 4 * 100, 10), 100);
+            document.getElementById('tygBar').style.width = tygPct + "%";
+            
+            // AIP 范围约 -0.5 到 0.8. 0.24是红线. (-0.5为0%, 0.6为100%)
+            let aipPct = Math.min(Math.max((parseFloat(aip) + 0.5) / 1.1 * 100, 10), 100);
+            document.getElementById('aipBar').style.width = aipPct + "%";
+
+            // PHQ 范围 0-27.
+            let phqPct = (phqScore / 27) * 100;
+            document.getElementById('phqBar').style.width = phqPct + "%";
+
+            // 5. 经济测算
+            let savings = 0;
+            if (finalRisk !== "LOW") {
+                savings = (50000 - 3000) * 0.7 * 5; // 简单公式
+            }
+            // 滚动数字
+            animateValue(document.getElementById('moneySaved'), 0, savings, 1500);
+            document.getElementById('moneySaved').innerText = "¥ " + savings.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+
+            // 6. 显示结果区域
+            const resultSection = document.getElementById('resultSection');
+            resultSection.classList.remove('hidden');
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // 宏观数据模拟交互
+            if (finalRisk === "HIGH") {
+                const macro = document.getElementById('macroHighRisk');
+                macro.innerText = parseInt(macro.innerText) + 1;
+            }
+        }
+    </script>
+</body>
+</html>
